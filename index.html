@@ -12,24 +12,33 @@
   var q = new URLSearchParams(window.location.search);
   var h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   function get(k) { return q.get(k) || h.get(k) || null; }
+  function getAll(k) { return q.getAll(k).concat(h.getAll(k)).filter(Boolean); }
   var code = get("code");
-  var state = get("state");
+  var duoState = get("duo_state");
+  var stateParams = getAll("state");
+  var states = [];
+  [duoState].concat(stateParams).forEach(function (s) {
+    if (s && states.indexOf(s) === -1) { states.push(s); }
+  });
+  var state = duoState || stateParams[0] || null;
   var error = get("error");
-  var payload = { type: "duo-auth-callback", code: code, state: state, error: error, error_description: get("error_description") };
+  var payload = { type: "duo-auth-callback", code: code, state: state, duo_state: duoState, states: states, error: error, error_description: get("error_description") };
   if (window.opener) { window.opener.postMessage(payload, "*"); }
   var publishableKey = "sb_publishable_bYTn_zlbfqwepbwNXQNnjA_4u5ehFWR";
   function closeSoon() { setTimeout(function () { window.close(); }, 800); }
-  if (!state) { closeSoon(); return; }
-  fetch("https://ucwefjtlgumexbugyffp.supabase.co/rest/v1/duo_auth_codes", {
-    method: "POST",
-    headers: {
-      "apikey": publishableKey,
-      "Authorization": "Bearer " + publishableKey,
-      "Content-Type": "application/json",
-      "Prefer": "resolution=merge-duplicates"
-    },
-    body: JSON.stringify({ state: state, code: code, error: error })
-  }).then(closeSoon).catch(closeSoon);
+  if (!states.length) { closeSoon(); return; }
+  Promise.all(states.map(function (s) {
+    return fetch("https://ucwefjtlgumexbugyffp.supabase.co/rest/v1/duo_auth_codes", {
+      method: "POST",
+      headers: {
+        "apikey": publishableKey,
+        "Authorization": "Bearer " + publishableKey,
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({ state: s, code: code, error: error })
+    });
+  })).then(closeSoon).catch(closeSoon);
 })();
 </script>
 </body>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duo Login</title>
+</head>
+<body>
+<p>Login hoise game e firo</p>
+<script>
+(function () {
+var q = new URLSearchParams(window.location.search);
+var h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+function get(k) { return q.get(k) || h.get(k) || null; }
+var payload = { type: "duo-auth-callback", code: get("code"), state: get("state"), error: get("error"), error_description: get("error_description") };
+if (window.opener) { window.opener.postMessage(payload, "*"); }
+setTimeout(function () { window.close(); }, 800);
+})();
+</script>
+</body>
+</html>

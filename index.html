@@ -9,12 +9,27 @@
 <p>Login hoise game e firo</p>
 <script>
 (function () {
-var q = new URLSearchParams(window.location.search);
-var h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-function get(k) { return q.get(k) || h.get(k) || null; }
-var payload = { type: "duo-auth-callback", code: get("code"), state: get("state"), error: get("error"), error_description: get("error_description") };
-if (window.opener) { window.opener.postMessage(payload, "*"); }
-setTimeout(function () { window.close(); }, 800);
+  var q = new URLSearchParams(window.location.search);
+  var h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  function get(k) { return q.get(k) || h.get(k) || null; }
+  var code = get("code");
+  var state = get("state");
+  var error = get("error");
+  var payload = { type: "duo-auth-callback", code: code, state: state, error: error, error_description: get("error_description") };
+  if (window.opener) { window.opener.postMessage(payload, "*"); }
+  var publishableKey = "sb_publishable_bYTn_zlbfqwepbwNXQNnjA_4u5ehFWR";
+  function closeSoon() { setTimeout(function () { window.close(); }, 800); }
+  if (!state) { closeSoon(); return; }
+  fetch("https://ucwefjtlgumexbugyffp.supabase.co/rest/v1/duo_auth_codes", {
+    method: "POST",
+    headers: {
+      "apikey": publishableKey,
+      "Authorization": "Bearer " + publishableKey,
+      "Content-Type": "application/json",
+      "Prefer": "resolution=merge-duplicates"
+    },
+    body: JSON.stringify({ state: state, code: code, error: error })
+  }).then(closeSoon).catch(closeSoon);
 })();
 </script>
 </body>
